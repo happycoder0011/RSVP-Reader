@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSVP Reader — Mindful Reading</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #60a5fa;
+            --primary-soft: rgba(96, 165, 250, 0.1);
+            --background: #050505;
+            --surface: #0e0e0f;
+            --surface-elevated: #151517;
+            --border: rgba(255, 255, 255, 0.06);
+            --text-main: #fcfcfc;
+            --text-muted: #94a3b8;
+            --accent-glow: rgba(96, 165, 250, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        ::selection {
+            background: var(--primary-soft);
+            color: var(--text-main);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        /* Soft Shadow */
+        .soft-shadow {
+            box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border);
+        }
+
+        /* Gentle Reveal Animation */
+        .stagger-reveal {
+            animation: reveal 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        @keyframes reveal {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Gentle Fade In */
+        .fade-in {
+            animation: fadeIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* Layout */
+        .main-layout {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem 1.25rem;
+            overflow-y: auto;
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            z-index: 999;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-toggle {
+            position: fixed;
+            top: 1.5rem;
+            left: 1.5rem;
+            z-index: 1001;
+            width: 48px;
+            height: 48px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-center;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .sidebar-toggle:hover {
+            color: var(--text-main);
+            background: var(--surface);
+            box-shadow: 0 4px 12px rgba(96, 165, 250, 0.1);
+        }
+
+        /* Sidebar Backdrop */
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .sidebar-backdrop.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .sidebar-header {
+            margin-bottom: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .sidebar-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .sidebar-tab {
+            flex: 1;
+            padding: 0.625rem 1rem;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .sidebar-tab.active {
+            background: rgba(96, 165, 250, 0.15);
+            color: var(--primary);
+        }
+
+        .sidebar-content {
+            display: none;
+        }
+
+        .sidebar-content.active {
+            display: block;
+            animation: fadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .library-item, .chapter-item, .bookmark-item {
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .library-item:hover, .chapter-item:hover, .bookmark-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .library-item-title, .chapter-title, .bookmark-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .library-item-meta, .chapter-position, .bookmark-position {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .library-item-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .library-item-btn {
+            flex: 1;
+            padding: 0.5rem;
+            background: rgba(96, 165, 250, 0.1);
+            border: 1px solid rgba(96, 165, 250, 0.2);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .library-item-btn:hover {
+            background: rgba(96, 165, 250, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .library-item-btn.delete {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .library-item-btn.delete:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 3rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .jump-input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .jump-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .jump-input:focus {
+            outline: none;
+            border-color: rgba(96, 165, 250, 0.3);
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .jump-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .jump-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .jump-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3);
+        }
+
+        /* Container */
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            height: 80px;
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--background);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), #3b82f6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        /* Hero Section */
+        .hero-section {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, var(--text-main), var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-bottom: 1rem;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            max-width: 900px;
+            margin: 0 auto 2rem;
+            padding: 0 2rem;
+        }
+
+        .upload-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .upload-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .upload-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .upload-description {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 0.875rem 2.5rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            border: none;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(96, 165, 250, 0.3);
+        }
+
+        #pdfInput {
+            display: none;
+        }
+
+        .file-name {
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .resume-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .resume-card {
+            background: rgba(96, 165, 250, 0.05);
+            padding: 1.25rem;
+            border-radius: 16px;
+            border: 1px solid rgba(96, 165, 250, 0.15);
+        }
+
+        .resume-title {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .resume-info {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-bottom: 0.875rem;
+        }
+
+        /* Reader Section */
+        .reader-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem 2rem;
+            display: none;
+            flex-direction: column;
+        }
+
+        .reader-section.active {
+            display: flex;
+            animation: fadeIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .reader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .document-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        /* Word Display */
+        .word-display {
+            position: relative;
+            min-height: 250px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        .highlight-center {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: rgba(96, 165, 250, 0.15);
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .word {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: center;
+            letter-spacing: -0.02em;
+            animation: wordAppear 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+            max-width: 90%;
+            word-wrap: break-word;
+        }
+
+        @keyframes wordAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .progress-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #3b82f6);
+            transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            border-radius: 9999px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .speed-control {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2rem;
+        }
+
+        .speed-label {
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.875rem;
+            white-space: nowrap;
+        }
+
+        #speedSlider {
+            flex: 1;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+        }
+
+        #speedSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--surface-elevated);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #speedSlider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.5);
+        }
+
+        #speedSlider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--surface-elevated);
+            cursor: pointer;
+        }
+
+        .speed-value {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.125rem;
+            min-width: 100px;
+            text-align: right;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .delete-bookmark {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .delete-bookmark:hover {
+            background: rgba(239, 68, 68, 0.2);
+            transform: scale(1.1);
+        }
+
+        .bookmark-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+            }
+
+            .hero-section {
+                padding: 1.5rem 1.5rem 1rem;
+            }
+
+            .upload-section {
+                padding: 0 1.5rem;
+            }
+
+            .reader-section {
+                padding: 0 1.5rem 2rem;
+            }
+
+            .word {
+                font-size: clamp(2rem, 15vw, 5rem);
+            }
+
+            .word-display {
+                min-height: 200px;
+            }
+
+            .speed-control {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            #speedSlider {
+                width: 100%;
+            }
+
+            .control-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Toggle -->
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+
+    <!-- Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main-layout">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">Navigation</div>
+                <div class="sidebar-subtitle">Manage your reading</div>
+            </div>
+
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-tab="library">Library</button>
+                <button class="sidebar-tab" data-tab="chapters">Chapters</button>
+                <button class="sidebar-tab" data-tab="bookmarks">Marks</button>
+            </div>
+
+            <!-- Library Tab -->
+            <div class="sidebar-content active" id="libraryContent">
+                <div id="libraryList"></div>
+            </div>
+
+            <!-- Chapters Tab -->
+            <div class="sidebar-content" id="chaptersContent">
+                <div class="jump-input-group">
+                    <input type="number" class="jump-input" id="jumpInput" placeholder="Word number" min="0">
+                    <button class="jump-btn" id="jumpBtn">Jump</button>
+                </div>
+                <div id="chaptersList"></div>
+            </div>
+
+            <!-- Bookmarks Tab -->
+            <div class="sidebar-content" id="bookmarksContent">
+                <div id="bookmarksList"></div>
+            </div>
+        </div>
+
+        <div class="container" id="mainContainer">
+            <!-- Header -->
+            <header class="header">
+                <div class="logo">
+                    <div class="logo-icon">R</div>
+                    <div class="logo-text">RSVP Reader</div>
+                </div>
+            </header>
+
+            <!-- Hero Section -->
+            <section class="hero-section">
+                <h1 class="hero-title stagger-reveal" style="animation-delay: 0.1s">Read with Focus</h1>
+                <p class="hero-subtitle stagger-reveal" style="animation-delay: 0.2s">
+                    Speed reading through mindful visual presentation
+                </p>
+            </section>
+
+            <!-- Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-card stagger-reveal soft-shadow" style="animation-delay: 0.3s">
+                    <h2 class="upload-title">Begin Reading</h2>
+                    <p class="upload-description">Upload a PDF to start your mindful reading session</p>
+                    <label for="pdfInput" class="file-input-label">
+                        Choose PDF
+                    </label>
+                    <input type="file" id="pdfInput" accept=".pdf">
+                    <div class="file-name" id="fileName"></div>
+
+                    <!-- Resume Reading Section -->
+                    <div class="resume-section" id="resumeSection" style="display: none;">
+                        <div class="resume-card">
+                            <div class="resume-title" id="resumeTitle"></div>
+                            <div class="resume-info" id="resumeInfo"></div>
+                            <button class="btn btn-primary" id="resumeBtn">Continue Reading</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reader Section -->
+            <div class="reader-section" id="readerSection">
+                <div class="reader-header">
+                    <div class="document-title" id="documentTitle">Document</div>
+                    <button class="btn btn-secondary" id="addBookmarkBtn">+ Bookmark</button>
+                </div>
+
+                <div id="statusMessage"></div>
+
+                <div class="word-display soft-shadow">
+                    <div class="highlight-center"></div>
+                    <div class="word" id="wordDisplay">Ready</div>
+                </div>
+
+                <div class="controls">
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span id="currentWord">Word: 0 / 0</span>
+                            <span id="timeRemaining">Time: 0:00</span>
+                        </div>
+                    </div>
+
+                    <div class="control-buttons">
+                        <button class="btn btn-success" id="playBtn">Play</button>
+                        <button class="btn btn-secondary" id="pauseBtn" disabled>Pause</button>
+                        <button class="btn btn-secondary" id="resetBtn">Reset</button>
+                        <button class="btn btn-secondary" id="changeFileBtn">Change File</button>
+                    </div>
+
+                    <div class="speed-control">
+                        <span class="speed-label">Reading Speed</span>
+                        <input type="range" id="speedSlider" min="100" max="1000" value="300" step="50">
+                        <span class="speed-value" id="speedValue">300 WPM</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        // Initialize PDF.js
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ==================== Local Storage Manager ====================
+        class StorageManager {
+            static KEYS = {
+                CURRENT_SESSION: 'rsvp_current_session',
+                LIBRARY: 'rsvp_library',
+                PREFERENCES: 'rsvp_preferences'
+            };
+
+            static saveCurrentSession(data) {
+                localStorage.setItem(this.KEYS.CURRENT_SESSION, JSON.stringify(data));
+            }
+
+            static getCurrentSession() {
+                const data = localStorage.getItem(this.KEYS.CURRENT_SESSION);
+                return data ? JSON.parse(data) : null;
+            }
+
+            static clearCurrentSession() {
+                localStorage.removeItem(this.KEYS.CURRENT_SESSION);
+            }
+
+            static saveToLibrary(document) {
+                let library = this.getLibrary();
+                const existingIndex = library.findIndex(doc => doc.id === document.id);
+
+                if (existingIndex >= 0) {
+                    library[existingIndex] = { ...library[existingIndex], ...document };
+                } else {
+                    library.unshift(document);
+                }
+
+                library = library.slice(0, 10);
+                localStorage.setItem(this.KEYS.LIBRARY, JSON.stringify(library));
+            }
+
+            static getLibrary() {
+                const data = localStorage.getItem(this.KEYS.LIBRARY);
+                return data ? JSON.parse(data) : [];
+            }
+
+            static removeFromLibrary(id) {
+                let library = this.getLibrary();
+                library = library.filter(doc => doc.id !== id);
+                localStorage.setItem(this.KEYS.LIBRARY, JSON.stringify(library));
+            }
+
+            static savePreferences(prefs) {
+                const current = this.getPreferences();
+                localStorage.setItem(this.KEYS.PREFERENCES, JSON.stringify({ ...current, ...prefs }));
+            }
+
+            static getPreferences() {
+                const data = localStorage.getItem(this.KEYS.PREFERENCES);
+                return data ? JSON.parse(data) : { wpm: 300 };
+            }
+        }
+
+        // ==================== Chapter Detector ====================
+        class ChapterDetector {
+            static detect(words) {
+                const chapters = [];
+                const patterns = [
+                    /^(chapter|section|part)\s+\d+/i,
+                    /^(chapter|section|part)\s+[ivxlcdm]+/i,
+                    /^\d+\.\s+[A-Z]/,
+                    /^[A-Z][A-Z\s]{5,}$/
+                ];
+
+                for (let i = 0; i < words.length; i++) {
+                    const context = words.slice(i, Math.min(i + 5, words.length)).join(' ');
+
+                    for (const pattern of patterns) {
+                        if (pattern.test(context)) {
+                            const title = words.slice(i, Math.min(i + 10, words.length)).join(' ');
+                            chapters.push({
+                                title: title.length > 50 ? title.substring(0, 50) + '...' : title,
+                                position: i
+                            });
+                            break;
+                        }
+                    }
+                }
+
+                if (chapters.length < 3) {
+                    const sections = [0, 0.25, 0.5, 0.75];
+                    return sections.map((pct, idx) => ({
+                        title: `${Math.round(pct * 100)}% — Section ${idx + 1}`,
+                        position: Math.floor(words.length * pct)
+                    }));
+                }
+
+                return chapters;
+            }
+        }
+
+        // ==================== Global Variables ====================
+        let words = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let interval = null;
+        let wpm = 300;
+        let currentDocumentId = null;
+        let chapters = [];
+        let bookmarks = [];
+
+        // ==================== DOM Elements ====================
+        const pdfInput = document.getElementById('pdfInput');
+        const fileName = document.getElementById('fileName');
+        const uploadSection = document.getElementById('uploadSection');
+        const readerSection = document.getElementById('readerSection');
+        const wordDisplay = document.getElementById('wordDisplay');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const changeFileBtn = document.getElementById('changeFileBtn');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const progressFill = document.getElementById('progressFill');
+        const currentWordSpan = document.getElementById('currentWord');
+        const timeRemaining = document.getElementById('timeRemaining');
+        const statusMessage = document.getElementById('statusMessage');
+        const documentTitle = document.getElementById('documentTitle');
+        const addBookmarkBtn = document.getElementById('addBookmarkBtn');
+        const resumeSection = document.getElementById('resumeSection');
+        const resumeTitle = document.getElementById('resumeTitle');
+        const resumeInfo = document.getElementById('resumeInfo');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        const mainContainer = document.getElementById('mainContainer');
+        const libraryList = document.getElementById('libraryList');
+        const chaptersList = document.getElementById('chaptersList');
+        const bookmarksList = document.getElementById('bookmarksList');
+        const jumpInput = document.getElementById('jumpInput');
+        const jumpBtn = document.getElementById('jumpBtn');
+
+        // ==================== Event Listeners ====================
+        pdfInput.addEventListener('change', handleFileUpload);
+        playBtn.addEventListener('click', play);
+        pauseBtn.addEventListener('click', pause);
+        resetBtn.addEventListener('click', reset);
+        changeFileBtn.addEventListener('click', changeFile);
+        speedSlider.addEventListener('input', updateSpeed);
+        addBookmarkBtn.addEventListener('click', addBookmark);
+        resumeBtn.addEventListener('click', resumeReading);
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        sidebarBackdrop.addEventListener('click', toggleSidebar);
+        jumpBtn.addEventListener('click', jumpToWord);
+
+        // Sidebar tabs
+        document.querySelectorAll('.sidebar-tab').forEach(tab => {
+            tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+        });
+
+        // Auto-save progress
+        setInterval(() => {
+            if (words.length > 0) {
+                saveProgress();
+            }
+        }, 5000);
+
+        // ==================== Initialization ====================
+        function init() {
+            const prefs = StorageManager.getPreferences();
+            wpm = prefs.wpm || 300;
+            speedSlider.value = wpm;
+            speedValue.textContent = `${wpm} WPM`;
+
+            checkForResume();
+            renderLibrary();
+        }
+
+        function checkForResume() {
+            const session = StorageManager.getCurrentSession();
+            if (session && session.words && session.words.length > 0) {
+                resumeSection.style.display = 'block';
+                resumeTitle.textContent = session.fileName;
+                const progress = Math.round((session.currentIndex / session.words.length) * 100);
+                resumeInfo.textContent = `Continue from ${progress}% • Word ${session.currentIndex} of ${session.words.length}`;
+            }
+        }
+
+        function resumeReading() {
+            const session = StorageManager.getCurrentSession();
+            if (session) {
+                words = session.words;
+                currentIndex = session.currentIndex;
+                currentDocumentId = session.id;
+                bookmarks = session.bookmarks || [];
+                chapters = ChapterDetector.detect(words);
+
+                documentTitle.textContent = session.fileName;
+
+                uploadSection.style.display = 'none';
+                readerSection.classList.add('active');
+
+                updateDisplay();
+                updateProgress();
+                renderChapters();
+                renderBookmarks();
+
+                showStatus('Session resumed', 'success');
+            }
+        }
+
+        // ==================== File Upload ====================
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            fileName.textContent = `Selected: ${file.name}`;
+            showStatus('Loading PDF...', 'info');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+                let fullText = '';
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + ' ';
+                }
+
+                words = fullText
+                    .split(/\s+/)
+                    .filter(word => word.trim().length > 0)
+                    .map(word => word.trim());
+
+                if (words.length === 0) {
+                    showStatus('No text found in PDF', 'error');
+                    return;
+                }
+
+                currentIndex = 0;
+                currentDocumentId = Date.now().toString();
+                bookmarks = [];
+                chapters = ChapterDetector.detect(words);
+
+                documentTitle.textContent = file.name;
+
+                const docData = {
+                    id: currentDocumentId,
+                    fileName: file.name,
+                    words: words,
+                    currentIndex: 0,
+                    bookmarks: [],
+                    totalWords: words.length,
+                    addedDate: new Date().toISOString(),
+                    lastRead: new Date().toISOString()
+                };
+
+                StorageManager.saveToLibrary(docData);
+                StorageManager.saveCurrentSession(docData);
+
+                uploadSection.style.display = 'none';
+                readerSection.classList.add('active');
+
+                updateDisplay();
+                updateProgress();
+                renderLibrary();
+                renderChapters();
+                renderBookmarks();
+
+                showStatus(`PDF loaded • ${words.length} words`, 'success');
+            } catch (error) {
+                console.error('Error loading PDF:', error);
+                showStatus('Error loading PDF', 'error');
+            }
+        }
+
+        // ==================== Playback Controls ====================
+        function play() {
+            if (words.length === 0) return;
+
+            isPlaying = true;
+            playBtn.disabled = true;
+            pauseBtn.disabled = false;
+
+            const delay = 60000 / wpm;
+
+            interval = setInterval(() => {
+                if (currentIndex >= words.length) {
+                    pause();
+                    showStatus('Reading complete', 'success');
+                    return;
+                }
+
+                updateDisplay();
+                currentIndex++;
+                updateProgress();
+            }, delay);
+        }
+
+        function pause() {
+            isPlaying = false;
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+            clearInterval(interval);
+            saveProgress();
+        }
+
+        function reset() {
+            pause();
+            currentIndex = 0;
+            updateDisplay();
+            updateProgress();
+            saveProgress();
+        }
+
+        function changeFile() {
+            pause();
+            if (confirm('Save progress before changing file?')) {
+                saveProgress();
+            }
+            readerSection.classList.remove('active');
+            uploadSection.style.display = 'block';
+            words = [];
+            currentIndex = 0;
+            pdfInput.value = '';
+            fileName.textContent = '';
+            wordDisplay.textContent = 'Ready';
+            statusMessage.innerHTML = '';
+            checkForResume();
+        }
+
+        function updateSpeed() {
+            wpm = parseInt(speedSlider.value);
+            speedValue.textContent = `${wpm} WPM`;
+            StorageManager.savePreferences({ wpm });
+
+            if (isPlaying) {
+                pause();
+                play();
+            }
+        }
+
+        // ==================== Display Updates ====================
+        function updateDisplay() {
+            if (currentIndex < words.length) {
+                wordDisplay.textContent = words[currentIndex];
+            }
+        }
+
+        function updateProgress() {
+            if (words.length === 0) return;
+
+            const progress = (currentIndex / words.length) * 100;
+            progressFill.style.width = `${progress}%`;
+            currentWordSpan.textContent = `Word: ${currentIndex} / ${words.length}`;
+
+            const wordsLeft = words.length - currentIndex;
+            const secondsLeft = (wordsLeft / wpm) * 60;
+            const minutes = Math.floor(secondsLeft / 60);
+            const seconds = Math.floor(secondsLeft % 60);
+            timeRemaining.textContent = `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function showStatus(message, type) {
+            statusMessage.innerHTML = `<div class="status-message status-${type === 'error' ? 'error' : 'success'}">${message}</div>`;
+
+            if (type !== 'error') {
+                setTimeout(() => {
+                    statusMessage.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // ==================== Persistence ====================
+        function saveProgress() {
+            if (words.length === 0) return;
+
+            const session = {
+                id: currentDocumentId,
+                fileName: documentTitle.textContent,
+                words: words,
+                currentIndex: currentIndex,
+                bookmarks: bookmarks,
+                totalWords: words.length,
+                lastRead: new Date().toISOString()
+            };
+
+            StorageManager.saveCurrentSession(session);
+            StorageManager.saveToLibrary(session);
+            renderLibrary();
+        }
+
+        // ==================== Bookmarks ====================
+        function addBookmark() {
+            const bookmarkName = prompt('Bookmark name:', `Mark at ${Math.round((currentIndex/words.length)*100)}%`);
+            if (!bookmarkName) return;
+
+            bookmarks.push({
+                name: bookmarkName,
+                position: currentIndex,
+                timestamp: new Date().toISOString()
+            });
+
+            saveProgress();
+            renderBookmarks();
+            showStatus('Bookmark added', 'success');
+        }
+
+        function deleteBookmark(index) {
+            bookmarks.splice(index, 1);
+            saveProgress();
+            renderBookmarks();
+            showStatus('Bookmark deleted', 'success');
+        }
+
+        function jumpToBookmark(position) {
+            pause();
+            currentIndex = position;
+            updateDisplay();
+            updateProgress();
+            showStatus('Jumped to bookmark', 'success');
+        }
+
+        function jumpToWord() {
+            const target = parseInt(jumpInput.value);
+            if (isNaN(target) || target < 0 || target >= words.length) {
+                alert('Invalid word number');
+                return;
+            }
+
+            pause();
+            currentIndex = target;
+            updateDisplay();
+            updateProgress();
+            saveProgress();
+            showStatus(`Jumped to word ${target}`, 'success');
+        }
+
+        // ==================== Rendering ====================
+        function renderLibrary() {
+            const library = StorageManager.getLibrary();
+
+            if (library.length === 0) {
+                libraryList.innerHTML = '<div class="empty-state">No documents in library</div>';
+                return;
+            }
+
+            libraryList.innerHTML = library.map(doc => {
+                const progress = Math.round((doc.currentIndex / doc.totalWords) * 100);
+                const date = new Date(doc.lastRead).toLocaleDateString();
+
+                return `
+                    <div class="library-item">
+                        <div class="library-item-title">${doc.fileName}</div>
+                        <div class="library-item-meta">
+                            ${doc.totalWords} words • ${progress}% complete
+                        </div>
+                        <div class="library-item-meta">
+                            Last read: ${date}
+                        </div>
+                        <div class="library-item-actions">
+                            <button class="library-item-btn" onclick="loadFromLibrary('${doc.id}')">Load</button>
+                            <button class="library-item-btn delete" onclick="deleteFromLibrary('${doc.id}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderChapters() {
+            if (chapters.length === 0) {
+                chaptersList.innerHTML = '<div class="empty-state">No chapters detected</div>';
+                return;
+            }
+
+            chaptersList.innerHTML = chapters.map(chapter => `
+                <div class="chapter-item" onclick="jumpToChapter(${chapter.position})">
+                    <div>
+                        <div class="chapter-title">${chapter.title}</div>
+                        <div class="chapter-position">Word ${chapter.position}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderBookmarks() {
+            if (bookmarks.length === 0) {
+                bookmarksList.innerHTML = '<div class="empty-state">No bookmarks yet<br>Add while reading</div>';
+                return;
+            }
+
+            bookmarksList.innerHTML = bookmarks.map((bookmark, index) => `
+                <div class="bookmark-item">
+                    <div onclick="jumpToBookmark(${bookmark.position})" style="flex: 1; cursor: pointer;">
+                        <div class="bookmark-title">${bookmark.name}</div>
+                        <div class="bookmark-position">Word ${bookmark.position} • ${Math.round((bookmark.position/words.length)*100)}%</div>
+                    </div>
+                    <button class="delete-bookmark" onclick="deleteBookmark(${index})">×</button>
+                </div>
+            `).join('');
+        }
+
+        function jumpToChapter(position) {
+            pause();
+            currentIndex = position;
+            updateDisplay();
+            updateProgress();
+            saveProgress();
+        }
+
+        // ==================== Library Management ====================
+        window.loadFromLibrary = function(id) {
+            const library = StorageManager.getLibrary();
+            const doc = library.find(d => d.id === id);
+
+            if (doc) {
+                words = doc.words;
+                currentIndex = doc.currentIndex;
+                currentDocumentId = doc.id;
+                bookmarks = doc.bookmarks || [];
+                chapters = ChapterDetector.detect(words);
+
+                documentTitle.textContent = doc.fileName;
+
+                uploadSection.style.display = 'none';
+                readerSection.classList.add('active');
+
+                updateDisplay();
+                updateProgress();
+                renderChapters();
+                renderBookmarks();
+
+                StorageManager.saveCurrentSession(doc);
+                showStatus('Document loaded', 'success');
+            }
+        };
+
+        window.deleteFromLibrary = function(id) {
+            if (confirm('Delete this document from library?')) {
+                StorageManager.removeFromLibrary(id);
+                renderLibrary();
+                showStatus('Document deleted', 'success');
+            }
+        };
+
+        // ==================== Sidebar ====================
+        function toggleSidebar() {
+            sidebar.classList.toggle('open');
+            sidebarBackdrop.classList.toggle('visible');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.sidebar-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}Content`).classList.add('active');
+        }
+
+        // ==================== Start Application ====================
+        init();
+    </script>
+</body>
+</html>
